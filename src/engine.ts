@@ -1,8 +1,10 @@
 import { DefaultScheduler, Rating } from 'ts-fsrs';
 import { WORDS, SENTENCES, type Word } from './data';
 import { LESSONS, lessonVocabId } from './lessons';
+import { OFFICE_ITEMS, sceneWordId } from './officeData';
 export const LESSON_WORDS:Word[]=LESSONS.flatMap(l=>l.vocab.map(v=>({id:lessonVocabId(l.id,v.idn),idn:v.idn,zh:v.zh,emoji:'',scene:'kantor',example:l.dialogue[0].idn,exampleZh:l.dialogue[0].zh,place:`第${l.no}课 · ${l.title}`})));
-export const ALL_WORDS=[...WORDS,...LESSON_WORDS];
+export const SCENE_WORDS:Word[]=OFFICE_ITEMS.map(i=>({id:sceneWordId(i.key),idn:i.idn,zh:i.zh,emoji:'',scene:'kantor',example:i.example,exampleZh:i.exampleZh,place:`3D办公室 · ${i.zh}的固定位置`}));
+export const ALL_WORDS=[...WORDS,...LESSON_WORDS,...SCENE_WORDS];
 
 export type Grade = 1|2|3|4;
 export interface CardState {

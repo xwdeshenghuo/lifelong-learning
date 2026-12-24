@@ -61,3 +61,12 @@ test('课程第1课完整闭环与解锁', async ({page})=>{
   await page.click('#back');
   await expect(page.locator('body')).toContainText('已学');
 });
+test('3D办公室场景与找物品模式', async ({page})=>{ test.setTimeout(150000);
+  await page.goto(BASE);
+  await page.click('[data-v="scene"]');
+  await expect(page.locator('.stage canvas')).toBeVisible({timeout:20000});
+  await page.click('[data-mode="find"]');
+  await expect(page.locator('#panel')).toContainText('找到这个物品');
+  await page.click('[data-mode="recall"]');
+  await expect(page.locator('#panel')).toContainText('隐藏名称');
+});

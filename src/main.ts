@@ -13,7 +13,7 @@ function speak(text:string){ if(state.settings.silent) return; try{ speechSynthe
 const persist=()=>saveState(state);
 const word=(id:string)=>ALL_WORDS.find(w=>w.id===id)!;
 function render(){ document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',(t as HTMLElement).dataset.v===view));
-  if(view==='home')home(); else if(view==='course')renderCourse(app,{state,speak,persist,goHome:()=>{view='home';render();}}); else if(view==='learn')learnView(); else if(view==='library')library(); else if(view==='stats')statsView(); else settingsView(); }
+  if(view==='home')home(); else if(view==='course')renderCourse(app,{state,speak,persist,goHome:()=>{view='home';render();}}); else if(view==='scene'){app.innerHTML='<p class="sub">加载 3D 办公室…</p>';import('./scene').then(m=>m.renderScene(app,{state,speak,persist}));} else if(view==='learn')learnView(); else if(view==='library')library(); else if(view==='stats')statsView(); else settingsView(); }
 function home(){ const st=stats(state); const tasks=buildSession(state);
   const due=tasks.filter(t=>!t.isNew&&t.type!=='dialogue').length; const nw=tasks.filter(t=>t.type==='learn').length;
   const pct=Math.round((st.mastery.familiar+st.mastery.longterm)/st.total*100);

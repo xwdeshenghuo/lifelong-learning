@@ -1,0 +1,30 @@
+// 场景与词库解耦：物品固定位置（空间记忆锚点），词汇可换语言不重建模。
+export interface SceneItem{key:string;idn:string;zh:string;example:string;exampleZh:string}
+export const OFFICE_ITEMS:SceneItem[]=[
+{key:'meja',idn:'meja',zh:'办公桌',example:'Dokumen ada di atas meja.',exampleZh:'文件在桌子上。'},
+{key:'kursi',idn:'kursi',zh:'椅子',example:'Silakan duduk di kursi ini.',exampleZh:'请坐这把椅子。'},
+{key:'komputer',idn:'komputer',zh:'电脑',example:'Komputer saya lambat hari ini.',exampleZh:'我的电脑今天很慢。'},
+{key:'layar',idn:'layar',zh:'显示器',example:'Layar komputer ini besar.',exampleZh:'这台显示器很大。'},
+{key:'keyboard',idn:'papan ketik',zh:'键盘',example:'Papan ketik ini baru.',exampleZh:'这个键盘是新的。'},
+{key:'mouse',idn:'tetikus',zh:'鼠标',example:'Tetikus saya tidak berfungsi.',exampleZh:'我的鼠标坏了。'},
+{key:'printer',idn:'pencetak',zh:'打印机',example:'Pencetak kehabisan kertas.',exampleZh:'打印机没纸了。'},
+{key:'lemari',idn:'lemari arsip',zh:'文件柜',example:'Arsip disimpan di lemari arsip.',exampleZh:'档案存在文件柜里。'},
+{key:'gambar',idn:'gambar kerja',zh:'工程图纸',example:'Gambar kerja ini revisi terbaru.',exampleZh:'这是最新版图纸。'},
+{key:'dokumen',idn:'dokumen',zh:'文件',example:'Dokumen ini sudah ditandatangani.',exampleZh:'这份文件已签字。'},
+{key:'pulpen',idn:'pulpen',zh:'圆珠笔',example:'Bisa pinjam pulpen?',exampleZh:'能借支笔吗？'},
+{key:'telepon',idn:'telepon',zh:'电话/手机',example:'Telepon saya di atas meja.',exampleZh:'我手机在桌上。'},
+{key:'lampu',idn:'lampu meja',zh:'台灯',example:'Nyalakan lampu meja, tolong.',exampleZh:'请打开台灯。'},
+{key:'pintu',idn:'pintu',zh:'门',example:'Tolong tutup pintunya.',exampleZh:'请关门。'},
+{key:'jendela',idn:'jendela',zh:'窗户',example:'Buka jendela sebentar.',exampleZh:'开一下窗户。'},
+{key:'jamdinding',idn:'jam dinding',zh:'挂钟',example:'Jam dinding menunjukkan jam sembilan.',exampleZh:'挂钟显示九点。'},
+{key:'papan',idn:'papan tulis',zh:'白板',example:'Tulis jadwal di papan tulis.',exampleZh:'把日程写白板上。'},
+{key:'rak',idn:'rak buku',zh:'书架',example:'Buku panduan ada di rak buku.',exampleZh:'手册在书架上。'},
+{key:'tanaman',idn:'tanaman',zh:'绿植',example:'Tanaman ini perlu air.',exampleZh:'这盆植物需要浇水。'},
+{key:'sampah',idn:'tempat sampah',zh:'垃圾桶',example:'Buang kertas ke tempat sampah.',exampleZh:'把纸扔垃圾桶。'},
+{key:'dispenser',idn:'dispenser air',zh:'饮水机',example:'Ambil air dari dispenser.',exampleZh:'从饮水机接水。'},
+{key:'helm',idn:'helm proyek',zh:'安全帽',example:'Pakai helm proyek di lapangan.',exampleZh:'在现场戴安全帽。'},
+{key:'tas',idn:'tas',zh:'包',example:'Tas saya di bawah meja.',exampleZh:'我的包在桌下。'},
+{key:'ac',idn:'pendingin ruangan',zh:'空调',example:'Pendingin ruangan terlalu dingin.',exampleZh:'空调太冷了。'},
+{key:'rapat',idn:'meja rapat',zh:'会议桌',example:'Rapat di meja rapat jam sembilan.',exampleZh:'九点在会议桌开会。'},
+];
+export const sceneWordId=(key:string)=>`scene-office-${key}`;
