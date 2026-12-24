@@ -92,11 +92,13 @@ export function stats(state:State){
   const cards=Object.values(state.cards);
   const m={new:0,learning:0,familiar:0,longterm:0};
   for(const w of WORDS) m[mastery(state.cards[w.id])]++;
-  const due=WORDS.filter(w=>{const c=state.cards[w.id];return c&&c.seen>0&&dueAt(c)<=new Date();}).length;
+  const due=ALL_WORDS.filter(w=>{const c=state.cards[w.id];return c&&c.seen>0&&dueAt(c)<=new Date();}).length;
+  const future=ALL_WORDS.map(w=>state.cards[w.id]).filter(c=>c&&c.seen>0).map(c=>dueAt(c).getTime()).filter(t=>t>Date.now());
+  const nextDue=future.length?new Date(Math.min(...future)):null;
   const recent=state.logs.slice(-50);
   const acc=recent.length?Math.round(recent.filter(l=>l.ok).length/recent.length*100):null;
   const guessRate=recent.length?Math.round(recent.filter(l=>l.guessed).length/recent.length*100):0;
-  return {mastery:m,due,acc,guessRate,learned:cards.filter(c=>c.seen>0).length,total:WORDS.length,sessions:state.sessions,minutes:Math.round(state.totalMs/60000)};
+  return {mastery:m,due,nextDue,acc,guessRate,learned:cards.filter(c=>c.seen>0).length,total:WORDS.length,sessions:state.sessions,minutes:Math.round(state.totalMs/60000)};
 }
 export function normalize(s:string){return s.toLowerCase().trim().replace(/[.!?,]/g,'').replace(/\s+/g,' ');}
 export function syllables(w:string){return w.replace(/([aeiou])([^aeiou\s])/gi,'$1-$2').replace(/--/g,'-');}

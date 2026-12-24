@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OFFICE_ITEMS, sceneWordId, type SceneItem } from './officeData';
 import { type State, applyReview, newCardState, normalize } from './engine';
-export interface SceneCtx{ state:State; speak:(t:string)=>void; persist:()=>Promise<void> }
+export interface SceneCtx{ state:State; speak:(t:string,manual?:boolean)=>void; persist:()=>Promise<void> }
 const esc=(s:string)=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]!));
 const M=(c:number,r=0.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 function box(w:number,h:number,d:number,mat:THREE.Material,x=0,y=0,z=0){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;return o;}
@@ -161,15 +161,15 @@ export function renderScene(app:HTMLElement,ctx:SceneCtx){
   async function record(it:SceneItem,ok:boolean){const id=sceneWordId(it.key);
     const cs=ctx.state.cards[id]||await newCardState();
     ctx.state.cards[id]=await applyReview(cs,ok?3:1,'image',ok,false); await ctx.persist();}
-  function showInfo(it:SceneItem){panel.innerHTML=`<h2 class="mid">${esc(it.idn)} <button class="spk" id="sp">🔊</button></h2>
+  function showInfo(it:SceneItem){panel.innerHTML=`<h2 class="mid">${esc(it.idn)} <button class="spk" id="sp"><svg class="spkicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button></h2>
     <p class="sub">${esc(it.zh)} · 固定位置：3D办公室</p><p class="example">${esc(it.example)}<br><span class="note">${esc(it.exampleZh)}</span></p>`;
-    document.getElementById('sp')!.onclick=()=>ctx.speak(it.idn); ctx.speak(it.idn);}
+    document.getElementById('sp')!.onclick=()=>ctx.speak(it.idn,true); ctx.speak(it.idn);}
   function promptQuiz(){const it=quiz[qi];
     if(!it){panel.innerHTML=`<h2 class="mid">本轮 ${score}/${quiz.length}</h2><p class="sub">答错的已自动强化复习，答对的按 FSRS 推后。</p>
       <button class="primary" id="again">再来一轮</button>`;document.getElementById('again')!.onclick=startQuiz;return;}
     if(mode==='find')panel.innerHTML=`<p class="sub">第 ${qi+1}/${quiz.length} 题 · 找到这个物品：</p><h2 class="mid">${esc(it.idn)}</h2><p class="note">提示：${esc(it.zh)}（掌握后可关提示，用听音模式）</p>`;
-    else{panel.innerHTML=`<p class="sub">第 ${qi+1}/${quiz.length} 题 · 听发音，点出物品</p><button class="primary" id="sp">🔊 再听一次</button>`;
-      document.getElementById('sp')!.onclick=()=>ctx.speak(it.idn); ctx.speak(it.idn);}}
+    else{panel.innerHTML=`<p class="sub">第 ${qi+1}/${quiz.length} 题 · 听发音，点出物品</p><button class="primary" id="sp"><svg class="spkicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg> 再听一次</button>`;
+      document.getElementById('sp')!.onclick=()=>ctx.speak(it.idn,true); ctx.speak(it.idn);}}
   function startQuiz(){quiz=[...OFFICE_ITEMS].sort(()=>Math.random()-.5).slice(0,5);qi=0;score=0;promptQuiz();}
   function onPick(it:SceneItem,obj:THREE.Object3D){
     if(mode==='explore'){showInfo(it);return;}

@@ -9,7 +9,7 @@ let sessionResults:{ok:boolean;guessed:boolean}[]=[]; let answered=false; let de
 const app=document.getElementById('app')!;
 const esc=(s:string)=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]!));
 const shuffle=<T,>(a:T[])=>a.map(x=>[Math.random(),x] as const).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
-function speak(text:string){ if(state.settings.silent) return; try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang='id-ID'; const v=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith('id')); if(v)u.voice=v; u.rate=0.85; speechSynthesis.speak(u);}catch{} }
+function speak(text:string,manual=false){ if(state.settings.silent&&!manual) return; try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang='id-ID'; const v=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith('id')); if(v)u.voice=v; u.rate=0.85; speechSynthesis.speak(u);}catch{} }
 const persist=()=>saveState(state);
 const word=(id:string)=>ALL_WORDS.find(w=>w.id===id)!;
 function render(){ document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',(t as HTMLElement).dataset.v===view));
@@ -38,30 +38,29 @@ function learnView(){ if(qi>=queue.length)return finish();
   const prog=`<div class="bar slim"><i style="width:${Math.round(qi/queue.length*100)}%"></i></div><p class="note center">${qi+1} / ${queue.length}</p>`;
   if(t.kind==='sentence'){ const s=SENTENCES.find(x=>x.id===t.itemId)!;
     app.innerHTML=`${prog}<section class="card center-card"><p class="eyebrow">场景对话 · ${sceneName(s.scene)}</p>${dialogueIllustration(s.scene)}
-    <h2 class="big">${esc(s.idn)}</h2><button class="ghost" id="sp">🔊 听发音</button><p class="sub">对方会怎么回？</p><div class="opts" id="opts"></div><div id="fb"></div></section>`;
-    document.getElementById('sp')!.onclick=()=>speak(s.idn); speak(s.idn);
+    <h2 class="big">${esc(s.idn)}</h2><button class="ghost" id="sp"><svg class="spkicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg> 听发音</button><p class="sub">对方会怎么回？</p><div class="opts" id="opts"></div><div id="fb"></div></section>`;
+    document.getElementById('sp')!.onclick=()=>speak(s.idn,true); speak(s.idn);
     options(shuffle([s,...shuffle(SENTENCES.filter(x=>x.id!==s.id)).slice(0,3)]).map(x=>({label:x.reply,ok:x.id===s.id})),t,`${s.reply}（${s.replyZh}）`); return; }
   const w=word(t.itemId);
   if(t.type==='learn'){ app.innerHTML=`${prog}<section class="card center-card"><p class="eyebrow">新词 · ${sceneName(w.scene)}</p>
     ${illustration(w)}<h2 class="big">${esc(w.idn)}</h2><p class="pron">${syllables(w.idn)} · ${esc(w.zh)}</p>
-    <button class="ghost" id="sp">🔊 听发音</button><p class="example">${esc(w.example)}<br><span>${esc(w.exampleZh)}</span></p>
-    <p class="place">📍 记住这个位置：${esc(w.place)}，把「${esc(w.zh)}」这个画面放在那里</p>
+    <button class="ghost" id="sp"><svg class="spkicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg> 听发音</button><p class="example">${esc(w.example)}<br><span>${esc(w.exampleZh)}</span></p>
+    <p class="place">记住这个位置：${esc(w.place)}，把「${esc(w.zh)}」这个画面放在那里</p>
     <button class="primary" id="next">记住了，下一个</button></section>`;
-    document.getElementById('sp')!.onclick=()=>speak(w.idn); speak(w.idn);
+    document.getElementById('sp')!.onclick=()=>speak(w.idn,true); speak(w.idn);
     document.getElementById('next')!.onclick=async()=>{ if(!state.cards[w.id]){state.cards[w.id]=await newCardState(); await persist();} qi++; render(); }; return; }
   const head=(title:string,body:string)=>`${prog}<section class="card center-card"><p class="eyebrow">${title} · ${sceneName(w.scene)}</p>${body}<div id="fb"></div></section>`;
   const sameScene=()=>shuffle(WORDS.filter(x=>x.id!==w.id&&x.scene===w.scene)).slice(0,3);
-  const anyW=()=>shuffle(WORDS.filter(x=>x.id!==w.id)).slice(0,3);
-  if(t.type==='choice'){ app.innerHTML=head('选意思',`${illustration(w)}<h2 class="big">${esc(w.idn)}</h2><button class="ghost" id="sp">🔊</button><div class="opts" id="opts"></div>`);
-    document.getElementById('sp')!.onclick=()=>speak(w.idn);
+    if(t.type==='choice'){ app.innerHTML=head('选意思',`<h2 class="big">${esc(w.idn)}</h2><button class="ghost" id="sp"><svg class="spkicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button><div class="opts" id="opts"></div>`);
+    document.getElementById('sp')!.onclick=()=>speak(w.idn,true);
     options(shuffle([w,...sameScene()]).map(x=>({label:x.zh,ok:x.id===w.id})),t,`${w.idn} = ${w.zh}`);
-  } else if(t.type==='listening'){ app.innerHTML=head('听音辨义',`<svg class="illus" viewBox="0 0 320 200"><rect width="320" height="200" fill="#eef4fb"/><g fill="none" stroke="#0071e3" stroke-width="9" stroke-linecap="round"><path d="M120 78v44M160 58v84M200 78v44"/></g></svg><button class="primary" id="sp">🔊 播放发音</button><p class="sub">听到的词是什么意思？</p><div class="opts" id="opts"></div>`);
-    document.getElementById('sp')!.onclick=()=>speak(w.idn); speak(w.idn);
-    options(shuffle([w,...anyW()]).map(x=>({label:x.zh,ok:x.id===w.id})),t,`${w.idn} = ${w.zh}`);
+  } else if(t.type==='listening'){ app.innerHTML=head('听音辨义',`<svg class="illus" viewBox="0 0 320 200"><rect width="320" height="200" fill="#eef4fb"/><g fill="none" stroke="#0071e3" stroke-width="9" stroke-linecap="round"><path d="M120 78v44M160 58v84M200 78v44"/></g></svg><button class="primary" id="sp"><svg class="spkicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg> 播放发音</button><p class="sub">听到的词是什么意思？</p><div class="opts" id="opts"></div>`);
+    document.getElementById('sp')!.onclick=()=>speak(w.idn,true); speak(w.idn);
+    options(shuffle([w,...sameScene()]).map(x=>({label:x.zh,ok:x.id===w.id})),t,`${w.idn} = ${w.zh}`);
   } else if(t.type==='image'){ app.innerHTML=head('图片配对',`<h2 class="big">${esc(w.idn)}</h2><p class="sub">哪个画面对应这个词？</p><div class="opts grid2" id="opts"></div>`);
-    options(shuffle([w,...anyW()]).map(x=>({label:x.zh, svg:illustration(x,'illus small'),ok:x.id===w.id})),t,w.zh);
+    options(shuffle([w,...sameScene()]).map(x=>({label:x.zh, svg:illustration(x,'illus small'),ok:x.id===w.id})),t,w.zh);
   } else if(t.type==='spelling'||t.type==='recall'){
-    const clue=t.type==='spelling'?`${illustration(w)}<p class="pron">${esc(w.zh)} · ${w.idn.replace(/[a-z]/gi,'_ ')}</p>`:`${illustration(w)}<h2 class="big">${esc(w.zh)}</h2><p class="sub">不看选项，自己写出印尼语</p>`;
+    const clue=t.type==='spelling'?`${illustration(w)}<p class="pron">${esc(w.zh)} · ${w.idn.replace(/[a-z]/gi,'_ ')}</p>`:`<h2 class="big">${esc(w.zh)}</h2><p class="sub">不看选项，自己写出印尼语</p>`;
     app.innerHTML=head(t.type==='spelling'?'拼写':'主动回忆',`${clue}<input id="ans" autocomplete="off" autocapitalize="none" placeholder="输入印尼语"><button class="primary" id="check">检查</button>`);
     const input=document.getElementById('ans') as HTMLInputElement; input.focus();
     const go=()=>{ if(answered)return; feedback(normalize(input.value)===normalize(w.idn),t,`${w.idn} = ${w.zh}`); };
@@ -97,15 +96,15 @@ function library(){ app.innerHTML=`<h1 class="page">词库</h1><input id="q" pla
   const draw=(q='')=>{ const list=WORDS.filter(w=>!q||w.idn.includes(q.toLowerCase())||w.zh.includes(q));
     document.getElementById('list')!.innerHTML=list.map(w=>{const m=mastery(state.cards[w.id]);
     const label={new:'未学',learning:'学习中',familiar:'基本掌握',longterm:'长期记住'}[m];
-    return `<div class="wordrow">${illustration(w,'thumb')}<div><b>${esc(w.idn)}</b><span>${esc(w.zh)} · ${sceneName(w.scene)}</span></div><em class="${m}">${label}</em><button class="spk" data-w="${esc(w.idn)}">🔊</button></div>`;}).join('')||'<p class="note">没有匹配的词</p>';
-    document.querySelectorAll('.spk').forEach(b=>{(b as HTMLElement).onclick=()=>speak((b as HTMLElement).dataset.w!);}); };
+    return `<div class="wordrow">${illustration(w,'thumb')}<div><b>${esc(w.idn)}</b><span>${esc(w.zh)} · ${sceneName(w.scene)}</span></div><em class="${m}">${label}</em><button class="spk" data-w="${esc(w.idn)}"><svg class="spkicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button></div>`;}).join('')||'<p class="note">没有匹配的词</p>';
+    document.querySelectorAll('.spk').forEach(b=>{(b as HTMLElement).onclick=()=>speak((b as HTMLElement).dataset.w!,true);}); };
   draw(); (document.getElementById('q') as HTMLInputElement).oninput=e=>draw((e.target as HTMLInputElement).value.trim()); }
 function statsView(){ const st=stats(state);
   const weak=WORDS.filter(w=>(state.cards[w.id]?.wrong||0)>0).sort((a,b)=>state.cards[b.id].wrong-state.cards[a.id].wrong).slice(0,8);
   app.innerHTML=`<h1 class="page">掌握程度</h1>
   <section class="grid3"><div class="metric"><b>${st.mastery.longterm}</b><span>长期记住</span></div><div class="metric"><b>${st.mastery.familiar}</b><span>基本掌握</span></div><div class="metric"><b>${st.mastery.learning}</b><span>学习中</span></div></section>
   <section class="card"><div class="row"><span>近期正确率</span><b>${st.acc===null?'—':st.acc+'%'}</b></div>
-  <div class="row"><span>猜对占比</span><b>${st.guessRate}%</b></div><div class="row"><span>待复习</span><b>${st.due} 词</b></div>
+  <div class="row"><span>猜对占比</span><b>${st.guessRate}%</b></div><div class="row"><span>现在到期复习</span><b>${st.due} 词</b></div><div class="row"><span>下次复习</span><b>${st.nextDue?st.nextDue.toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'—'}</b></div>
   <div class="row"><span>累计学习</span><b>${st.sessions} 轮 · ${st.minutes} 分钟</b></div>
   <p class="note">核心成绩是长期保留和能主动用出来，不是打卡天数。中断多久回来进度都在，自动从到期复习接着排，不补课。</p></section>
   <section class="card"><h3>最容易忘的词</h3>${weak.length?weak.map(w=>`<div class="row"><span>${esc(w.idn)} · ${esc(w.zh)}</span><b>错 ${state.cards[w.id].wrong} 次</b></div>`).join(''):'<p class="note">还没有错题记录</p>'}</section>`; }
@@ -134,12 +133,12 @@ function settingsView(){ const s=state.settings;
     s.supabaseUrl=(document.getElementById('sburl') as HTMLInputElement).value.trim();
     s.supabaseKey=(document.getElementById('sbkey') as HTMLInputElement).value.trim();
     s.syncCode=(document.getElementById('sbcode') as HTMLInputElement).value.trim(); await persist(); };
-  app.querySelectorAll('input,select').forEach(el=>el.addEventListener('change',save));
+  app.querySelectorAll('input:not([type=file]),select').forEach(el=>el.addEventListener('change',save));
   document.getElementById('export')!.onclick=()=>exportJSON(state);
   (document.getElementById('import') as HTMLInputElement).onchange=async e=>{ const f=(e.target as HTMLInputElement).files?.[0]; if(!f)return;
-    try{ state=await importJSON(f); await persist(); render(); }catch(err:any){ msg(err.message);} };
+    try{ state=await importJSON(f); await persist(); view='home'; render(); }catch(err:any){ msg(err.message);} };
   document.getElementById('push')!.onclick=async()=>{ await save(); try{await syncPush(state); msg('已推送到云端');}catch(err:any){msg(err.message);} };
-  document.getElementById('pull')!.onclick=async()=>{ await save(); try{ state=await syncPull(state); await persist(); render(); }catch(err:any){msg(err.message);} };
+  document.getElementById('pull')!.onclick=async()=>{ await save(); try{ state=await syncPull(state); await persist(); view='home'; render(); }catch(err:any){msg(err.message);} };
   document.getElementById('notify')!.onclick=async()=>{ if(!('Notification' in window)){msg('这个浏览器不支持通知');return;}
     const p=await Notification.requestPermission(); msg(p==='granted'?'提醒已开启，应用打开时到点会提醒':'通知未授权，可用日历提醒'); };
   document.getElementById('ics')!.onclick=()=>{ const [h,m]=s.reminder.split(':');

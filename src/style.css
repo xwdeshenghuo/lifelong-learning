@@ -70,3 +70,7 @@ main>*{animation:rise .24s ease-out}
 .stage{border-radius:20px;overflow:hidden;background:#dfe9f2}
 .stage canvas{display:block;width:100%}
 .fallback{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+.spkicon{width:20px;height:20px;vertical-align:-4px}
+input[type=file]{display:none!important}
+.file{display:flex;align-items:center;justify-content:center;cursor:pointer;text-align:center}
+.tab svg{width:21px;height:21px;display:block;margin:0 auto 2px}

@@ -2,7 +2,7 @@ import { LESSONS, STAGES, type Lesson, lessonVocabId } from './lessons';
 import { type State, applyReview, newCardState, normalize } from './engine';
 const esc=(s:string)=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]!));
 const shuffle=<T,>(a:T[])=>a.map(x=>[Math.random(),x] as const).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
-export interface CourseCtx{ state:State; speak:(t:string)=>void; persist:()=>Promise<void>; goHome:()=>void }
+export interface CourseCtx{ state:State; speak:(t:string,manual?:boolean)=>void; persist:()=>Promise<void>; goHome:()=>void }
 export function lessonUnlocked(state:State,idx:number){ if(idx===0)return true; const prev=LESSONS[idx-1]; return (state.lessons?.[prev.id]?.score||0)>=70; }
 export function renderCourse(app:HTMLElement,ctx:CourseCtx){
   const {state}=ctx;
@@ -16,7 +16,7 @@ export function renderCourse(app:HTMLElement,ctx:CourseCtx){
 }
 function playLesson(app:HTMLElement,ctx:CourseCtx,l:Lesson){
   const {state,speak}=ctx; let step=0; const results:boolean[]=[];
-  const steps=['情景对话','核心新词','句型与规律','句型替换','听力理解','主动回忆','独立组句','场景应用'];
+  const steps=['情景对话','核心新词','句型与规律','句型替换','听力理解','主动回忆','独立组句','场景应用','自由组句'];
   function shell(body:string){ app.innerHTML=`<p class="eyebrow">第${l.no}课 ${esc(l.title)} · ${steps[step]}（${step+1}/${steps.length}）</p>
     <div class="bar slim"><i style="width:${Math.round(step/steps.length*100)}%"></i></div>${body}`; }
   function next(){ step++; render(); }
@@ -48,15 +48,15 @@ function playLesson(app:HTMLElement,ctx:CourseCtx,l:Lesson){
   }
   function render(){
     if(step>=steps.length) return finish();
-    if(step===0){ shell(`<section class="card">${l.dialogue.map(d=>`<div class="dlg"><b>${d.who}</b><div><p class="dlg-idn">${esc(d.idn)} <button class="spk" data-say="${esc(d.idn)}">🔊</button></p><p class="note">${esc(d.zh)}</p></div></div>`).join('')}
+    if(step===0){ shell(`<section class="card">${l.dialogue.map(d=>`<div class="dlg"><b>${d.who}</b><div><p class="dlg-idn">${esc(d.idn)} <button class="spk" data-say="${esc(d.idn)}"><svg class="spkicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button></p><p class="note">${esc(d.zh)}</p></div></div>`).join('')}
       <button class="primary" id="next">听懂了，下一步</button></section>`);
-      app.querySelectorAll('[data-say]').forEach(b=>{(b as HTMLElement).onclick=()=>speak((b as HTMLElement).dataset.say!);});
+      app.querySelectorAll('[data-say]').forEach(b=>{(b as HTMLElement).onclick=()=>speak((b as HTMLElement).dataset.say!,true);});
       speak(l.dialogue[0].idn);
       document.getElementById('next')!.onclick=next;
     } else if(step===1){ shell(`<section class="card"><h3>核心新词（点词听发音）</h3>
-      ${l.vocab.map(v=>`<div class="row"><span><b>${esc(v.idn)}</b> · ${esc(v.zh)}</span><button class="spk" data-say="${esc(v.idn)}">🔊</button></div>`).join('')}
+      ${l.vocab.map(v=>`<div class="row"><span><b>${esc(v.idn)}</b> · ${esc(v.zh)}</span><button class="spk" data-say="${esc(v.idn)}"><svg class="spkicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button></div>`).join('')}
       <button class="primary" id="next">下一步</button></section>`);
-      app.querySelectorAll('[data-say]').forEach(b=>{(b as HTMLElement).onclick=()=>speak((b as HTMLElement).dataset.say!);});
+      app.querySelectorAll('[data-say]').forEach(b=>{(b as HTMLElement).onclick=()=>speak((b as HTMLElement).dataset.say!,true);});
       document.getElementById('next')!.onclick=next;
     } else if(step===2){ shell(`<section class="card center-card"><p class="eyebrow">核心句型</p><h2 class="mid">${esc(l.pattern)}</h2>
       <div class="structure">${l.structure.map(s=>`<div class="chip"><b>${esc(s.text)}</b><span>${esc(s.role)}</span></div>`).join('<span class="plus">+</span>')}</div>
@@ -66,8 +66,8 @@ function playLesson(app:HTMLElement,ctx:CourseCtx,l:Lesson){
       shell(`<section class="card center-card"><p class="sub">${esc(q.zh)}</p><h2 class="mid">${esc(q.prompt)}</h2><div class="opts" id="opts"></div><div id="fb"></div></section>`);
       opts(q.options,q.answer);
     } else if(step===4){ const q=l.listening;
-      shell(`<section class="card center-card"><button class="primary" id="sp">🔊 播放句子</button><p class="sub">这句话是什么意思？</p><div class="opts" id="opts"></div><div id="fb"></div></section>`);
-      document.getElementById('sp')!.onclick=()=>speak(q.idn); speak(q.idn); opts(q.options,q.answer);
+      shell(`<section class="card center-card"><button class="primary" id="sp"><svg class="spkicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg> 播放句子</button><p class="sub">这句话是什么意思？</p><div class="opts" id="opts"></div><div id="fb"></div></section>`);
+      document.getElementById('sp')!.onclick=()=>speak(q.idn,true); speak(q.idn); opts(q.options,q.answer);
     } else if(step===5){ const q=l.recall;
       shell(`<section class="card center-card"><p class="sub">用印尼语说：</p><h2 class="mid">${esc(q.zh)}</h2>
       <input id="ans" autocomplete="off" autocapitalize="none" placeholder="输入印尼语"><button class="primary" id="check">检查</button><div id="fb"></div></section>`);
@@ -83,9 +83,15 @@ function playLesson(app:HTMLElement,ctx:CourseCtx,l:Lesson){
         el.classList.add('used'); picked.push(el.dataset.t!);
         document.getElementById('picked')!.textContent=picked.join(' '); };});
       document.getElementById('check')!.onclick=()=>graded(normalize(picked.join(' '))===normalize(q.answer),q.answer);
-    } else { const q=l.scene;
+    } else if(step===7){ const q=l.scene;
       shell(`<section class="card center-card"><h2 class="mid">${esc(q.prompt)}</h2><p class="sub">${esc(q.zh)}</p><div class="opts" id="opts"></div><div id="fb"></div></section>`);
       opts(q.options,q.answer);
+    } else { const line=l.dialogue[l.dialogue.length-1];
+      shell(`<section class="card center-card"><p class="sub">不看课文，自己组句说出来：</p><h2 class="mid">${esc(line.zh)}</h2>
+      <input id="ans" autocomplete="off" autocapitalize="none" placeholder="输入完整印尼语句子"><button class="primary" id="check">检查</button><div id="fb"></div></section>`);
+      const input=document.getElementById('ans') as HTMLInputElement; input.focus();
+      const go=()=>graded(normalize(input.value)===normalize(line.idn),line.idn);
+      document.getElementById('check')!.onclick=go; input.onkeydown=e=>{if(e.key==='Enter')go();};
     }
   }
   render();

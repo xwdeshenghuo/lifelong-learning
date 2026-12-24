@@ -57,6 +57,7 @@ test('课程第1课完整闭环与解锁', async ({page})=>{
   for(const t of ['Anda','dari','mana']) await page.locator(`.token[data-t="${t}"]`).click();
   await page.click('#check'); await page.click('#cont'); // 组句
   await page.locator('.opt').first().click(); await page.click('#cont'); // 场景（任选）
+  await page.fill('#ans','Saya dari Tiongkok. Senang bertemu Anda.'); await page.click('#check'); await page.click('#cont'); // 自由组句
   await expect(page.locator('h1')).toContainText('分');
   await page.click('#back');
   await expect(page.locator('body')).toContainText('已学');
@@ -69,4 +70,25 @@ test('3D办公室场景与找物品模式', async ({page})=>{ test.setTimeout(15
   await expect(page.locator('#panel')).toContainText('找到这个物品');
   await page.click('[data-mode="recall"]');
   await expect(page.locator('#panel')).toContainText('隐藏名称');
+});
+test('导出导入与到期复习', async ({page})=>{
+  await page.goto(BASE);
+  await page.click('[data-v="settings"]');
+  const [dl]=await Promise.all([page.waitForEvent('download'),page.click('#export')]);
+  const path=await dl.path(); expect(path).toBeTruthy();
+  await page.setInputFiles('#import',path!);
+  await page.waitForTimeout(800);
+  await expect(page.locator('body')).toContainText('今日任务');
+  // 注入一张已到期卡片，首页应出现复习
+  await page.evaluate(async()=>{
+    const state=await new Promise<any>(res=>{const r=indexedDB.open('lifelong-learning',1);
+      r.onsuccess=()=>{const q=r.result.transaction('kv').objectStore('kv').get('state-v1');q.onsuccess=()=>res(q.result);};});
+    const id=Object.keys(state.cards)[0]||'halo';
+    state.cards[id]={fsrs:{dueAt:new Date(Date.now()-864e5).toISOString(),lastReviewAt:new Date(Date.now()-2*864e5).toISOString(),stability:2,difficulty:5},seen:3,correct:2,wrong:1,guessed:0,recognition:2,listening:0,production:0,spelling:0,lastAt:null,firstAt:null};
+    await new Promise<void>(res=>{const r=indexedDB.open('lifelong-learning',1);
+      r.onsuccess=()=>{const tx=r.result.transaction('kv','readwrite');tx.objectStore('kv').put(state,'state-v1');tx.oncomplete=()=>res();};});
+    localStorage.setItem('state-v1',JSON.stringify(state));
+  });
+  await page.reload(); await page.waitForTimeout(900);
+  await expect(page.locator('body')).toContainText('复习');
 });
