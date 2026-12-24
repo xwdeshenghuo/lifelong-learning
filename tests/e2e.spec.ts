@@ -40,3 +40,24 @@ test('词库与设置页', async ({page})=>{
   await page.click('[data-v="settings"]'); await expect(page.locator('#export')).toBeVisible();
   await page.click('[data-v="stats"]'); await expect(page.locator('h1')).toContainText('掌握程度');
 });
+test('课程第1课完整闭环与解锁', async ({page})=>{
+  await page.goto(BASE);
+  await page.click('[data-v="course"]');
+  await expect(page.locator('body')).toContainText('第1课 你好，我是王');
+  await expect(page.locator('body')).toContainText('未解锁');
+  await page.locator('[data-lesson="0"]').click();
+  await expect(page.locator('body')).toContainText('Selamat pagi');
+  await page.click('#next'); // 新词
+  await page.click('#next'); // 句型
+  await expect(page.locator('.structure')).toBeVisible();
+  await page.click('#next'); // 替换
+  await page.locator('.opt[data-v="Li"]').click(); await page.click('#cont');
+  await page.locator('.opt[data-v="我来自中国"]').click(); await page.click('#cont'); // 听力
+  await page.fill('#ans','Nama saya Wang'); await page.click('#check'); await page.click('#cont'); // 回忆
+  for(const t of ['Anda','dari','mana']) await page.locator(`.token[data-t="${t}"]`).click();
+  await page.click('#check'); await page.click('#cont'); // 组句
+  await page.locator('.opt').first().click(); await page.click('#cont'); // 场景（任选）
+  await expect(page.locator('h1')).toContainText('分');
+  await page.click('#back');
+  await expect(page.locator('body')).toContainText('已学');
+});

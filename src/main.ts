@@ -1,7 +1,8 @@
 import './style.css';
 import { WORDS, SENTENCES, MODULES, sceneName } from './data';
-import { type State, type Task, buildSession, stats, mastery, gradeOf, applyReview, newCardState, normalize, syllables } from './engine';
+import { type State, type Task, ALL_WORDS, buildSession, stats, mastery, gradeOf, applyReview, newCardState, normalize, syllables } from './engine';
 import { illustration, dialogueIllustration } from './illustrations';
+import { renderCourse } from './course';
 import { loadState, saveState, exportJSON, importJSON, syncPush, syncPull } from './store';
 let state:State; let view='home'; let queue:Task[]=[]; let qi=0; let taskStart=0; let sessionStart=0;
 let sessionResults:{ok:boolean;guessed:boolean}[]=[]; let answered=false; let deferredInstall:any=null;
@@ -10,9 +11,9 @@ const esc=(s:string)=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const shuffle=<T,>(a:T[])=>a.map(x=>[Math.random(),x] as const).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
 function speak(text:string){ if(state.settings.silent) return; try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang='id-ID'; const v=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith('id')); if(v)u.voice=v; u.rate=0.85; speechSynthesis.speak(u);}catch{} }
 const persist=()=>saveState(state);
-const word=(id:string)=>WORDS.find(w=>w.id===id)!;
+const word=(id:string)=>ALL_WORDS.find(w=>w.id===id)!;
 function render(){ document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',(t as HTMLElement).dataset.v===view));
-  if(view==='home')home(); else if(view==='learn')learnView(); else if(view==='library')library(); else if(view==='stats')statsView(); else settingsView(); }
+  if(view==='home')home(); else if(view==='course')renderCourse(app,{state,speak,persist,goHome:()=>{view='home';render();}}); else if(view==='learn')learnView(); else if(view==='library')library(); else if(view==='stats')statsView(); else settingsView(); }
 function home(){ const st=stats(state); const tasks=buildSession(state);
   const due=tasks.filter(t=>!t.isNew&&t.type!=='dialogue').length; const nw=tasks.filter(t=>t.type==='learn').length;
   const pct=Math.round((st.mastery.familiar+st.mastery.longterm)/st.total*100);
@@ -26,8 +27,10 @@ function home(){ const st=stats(state); const tasks=buildSession(state);
   <div class="metric"><b>${st.acc===null?'—':st.acc+'%'}</b><span>近期正确率</span></div></section>
   <section class="card"><div class="row"><span>真实掌握进度</span><b>${pct}%</b></div><div class="bar"><i style="width:${pct}%"></i></div>
   <p class="note">只算能主动拼写/回忆出来的词，选对不算掌握。已学 ${st.learned}/${st.total} 词 · 猜对占比 ${st.guessRate}%</p></section>
+  <section class="card"><h3>系统课程 · 第一阶段</h3><p class="note">10节递进课：对话→句型→组句→场景，掌握后解锁下一课。</p><button class="primary" id="gocourse">进入课程</button></section>
   <section class="card"><h3>学习模块</h3>${MODULES.map(m=>`<div class="row"><span>${m.name}</span><em class="${m.status==='学习中'?'live':''}">${m.status}</em></div>`).join('')}</section>`;
   document.getElementById('start')!.onclick=()=>startSession(tasks.length?tasks:shuffle(WORDS).slice(0,10).map(w=>({itemId:w.id,kind:'word' as const,type:'recall',isNew:false})));
+  document.getElementById('gocourse')!.onclick=()=>{view='course';render();};
   const ins=document.getElementById('install'); if(ins)ins.onclick=()=>deferredInstall.prompt(); }
 function startSession(tasks:Task[]){ queue=[...tasks]; qi=0; sessionResults=[]; sessionStart=Date.now(); view='learn'; render(); }
 function learnView(){ if(qi>=queue.length)return finish();

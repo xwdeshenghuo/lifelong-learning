@@ -34,3 +34,23 @@ describe('自适应与会话',()=>{
     s.cards[WORDS[0].id]={...cs,seen:1,fsrs:{...cs.fsrs,dueAt:new Date(Date.now()-3600000).toISOString()}};
     const t=buildSession(s); expect(t[0].itemId).toBe(WORDS[0].id); expect(t[0].isNew).toBe(false); });
 });
+import { LESSONS, STAGES } from '../src/lessons';
+import { lessonUnlocked } from '../src/course';
+describe('课程体系',()=>{
+  it('四阶段，第一阶段10课，每课结构完整',()=>{ expect(STAGES.length).toBe(4); expect(LESSONS.length).toBe(10);
+    for(const l of LESSONS){ expect(l.dialogue.length).toBeGreaterThanOrEqual(4);
+      expect(l.vocab.length).toBeGreaterThanOrEqual(6); expect(l.pattern&&l.rule).toBeTruthy();
+      expect(l.structure.length).toBeGreaterThanOrEqual(2);
+      expect(l.substitution.options).toContain(l.substitution.answer);
+      expect(l.listening.options).toContain(l.listening.answer);
+      expect(l.scene.options).toContain(l.scene.answer);
+      expect(l.build.tokens.join(' ').toLowerCase().split(' ').sort())
+        .toEqual(l.build.answer.toLowerCase().split(' ').sort()); } });
+  it('掌握门控：未过70分不解锁下一课',()=>{ const s=freshState();
+    expect(lessonUnlocked(s,0)).toBe(true); expect(lessonUnlocked(s,1)).toBe(false);
+    s.lessons={'l1':{score:60,at:'',attempts:1}}; expect(lessonUnlocked(s,1)).toBe(false);
+    s.lessons={'l1':{score:80,at:'',attempts:1}}; expect(lessonUnlocked(s,1)).toBe(true); });
+  it('螺旋复用：后课复用前课核心词',()=>{ const early=new Set(LESSONS[0].vocab.map(v=>v.idn));
+    const later=LESSONS.slice(1).flatMap(l=>l.dialogue.map(d=>d.idn.toLowerCase())).join(' ');
+    expect([...early].filter(w=>later.includes(w)).length).toBeGreaterThanOrEqual(3); });
+});

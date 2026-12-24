@@ -1,5 +1,8 @@
 import { DefaultScheduler, Rating } from 'ts-fsrs';
-import { WORDS, SENTENCES } from './data';
+import { WORDS, SENTENCES, type Word } from './data';
+import { LESSONS, lessonVocabId } from './lessons';
+export const LESSON_WORDS:Word[]=LESSONS.flatMap(l=>l.vocab.map(v=>({id:lessonVocabId(l.id,v.idn),idn:v.idn,zh:v.zh,emoji:'',scene:'kantor',example:l.dialogue[0].idn,exampleZh:l.dialogue[0].zh,place:`第${l.no}课 · ${l.title}`})));
+export const ALL_WORDS=[...WORDS,...LESSON_WORDS];
 
 export type Grade = 1|2|3|4;
 export interface CardState {
@@ -12,7 +15,7 @@ export interface LogEntry { at:string; item:string; type:string; ok:boolean; gra
 export interface State {
   v:1; cards:Record<string,CardState>; logs:LogEntry[];
   settings:{ minutes:number; reminder:string; silent:boolean; supabaseUrl:string; supabaseKey:string; syncCode:string };
-  sessions:number; totalMs:number; updatedAt:string;
+  sessions:number; totalMs:number; updatedAt:string; lessons?:Record<string,{score:number;at:string;attempts:number}>;
 }
 export const freshState=():State=>({v:1,cards:{},logs:[],settings:{minutes:8,reminder:'20:30',silent:false,supabaseUrl:'',supabaseKey:'',syncCode:''},sessions:0,totalMs:0,updatedAt:new Date().toISOString()});
 
@@ -69,7 +72,7 @@ export function adaptiveNewCount(state:State, dueCount:number):number{
 export interface Task{ itemId:string; kind:'word'|'sentence'; type:string; isNew:boolean }
 const TYPES=['choice','listening','image','spelling','recall','dialogue'];
 export function buildSession(state:State, now=new Date()):Task[]{
-  const due=WORDS.filter(w=>{const c=state.cards[w.id];return c&&c.seen>0&&dueAt(c)<=now;})
+  const due=ALL_WORDS.filter(w=>{const c=state.cards[w.id];return c&&c.seen>0&&dueAt(c)<=now;})
     .sort((a,b)=>dueAt(state.cards[a.id]).getTime()-dueAt(state.cards[b.id]).getTime());
   const fresh=WORDS.filter(w=>!state.cards[w.id]||state.cards[w.id].seen===0);
   const nNew=Math.min(adaptiveNewCount(state,due.length),fresh.length);
